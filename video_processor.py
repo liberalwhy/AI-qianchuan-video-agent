@@ -3,14 +3,27 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, List
 
-import cv2
+try:
+    import cv2
+except Exception:  # Streamlit Cloud/OpenCV dependency fallback
+    cv2 = None
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 FRAMES_DIR = PROJECT_ROOT / "storage" / "frames"
 FRAMES_DIR.mkdir(parents=True, exist_ok=True)
 
 
+def _ensure_cv2_available() -> None:
+    """Raise a clear message when OpenCV is not available in the runtime."""
+    if cv2 is None:
+        raise ImportError(
+            "当前部署环境无法加载 OpenCV。请确认 requirements.txt 中使用的是 "
+            "opencv-python-headless，并在 runtime.txt 中指定 python-3.11 或 python-3.12。"
+        )
+
+
 def get_video_fps(video_path: str | Path) -> float:
+    _ensure_cv2_available()
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
         raise ValueError(f"无法打开视频文件：{video_path}")
@@ -20,6 +33,7 @@ def get_video_fps(video_path: str | Path) -> float:
 
 
 def get_video_duration(video_path: str | Path) -> float:
+    _ensure_cv2_available()
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
         raise ValueError(f"无法打开视频文件：{video_path}")
@@ -39,6 +53,8 @@ def generate_frame_paths(video_id: str, frame_times: List[float], output_dir: st
 
 def capture_frame_at_second(video_path: str | Path, second: float, output_path: str | Path) -> str:
     """Capture one frame at the target second with OpenCV."""
+    _ensure_cv2_available()
+
     video_path = Path(video_path)
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -67,6 +83,8 @@ def capture_frame_at_second(video_path: str | Path, second: float, output_path: 
 
 def capture_peak_window(video_path: str | Path, peak_second: float, video_id: str, output_dir: str | Path = FRAMES_DIR) -> List[str]:
     """Capture frames around the click peak: -1s, -0.5s, peak, +0.5s, +1s."""
+    _ensure_cv2_available()
+
     offsets = [-1.0, -0.5, 0.0, 0.5, 1.0]
     duration = get_video_duration(video_path)
     seconds = [max(0.0, min(float(peak_second) + offset, max(duration - 0.05, 0.0))) for offset in offsets]

@@ -1,7 +1,7 @@
 streamlit
 pandas
 numpy
-opencv-python
 requests
 python-dotenv
 pillow
+opencv-python-headless
